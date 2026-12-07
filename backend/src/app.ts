@@ -14,7 +14,10 @@ export function createApp() {
   app.use(helmet());
   app.use(
     cors({
-      origin: env.corsOrigin.split(",").map((s) => s.trim()),
+      origin:
+        env.corsOrigin.trim() === "*"
+          ? true
+          : env.corsOrigin.split(",").map((s) => s.trim()),
       credentials: true,
     })
   );
