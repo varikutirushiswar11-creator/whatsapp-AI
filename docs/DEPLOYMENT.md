@@ -1,6 +1,19 @@
 # Production Deployment Guide
 
-## Option A: Docker Compose (PostgreSQL + Backend + Frontend)
+## Option A: One-Click Render Blueprint (Permanent HTTPS URL + PostgreSQL)
+
+This repository includes a [render.yaml](../render.yaml) Blueprint that provisions:
+- **PostgreSQL** (`lifesolve-db`)
+- **Backend Web Service** (`lifesolve-backend`) with automatic Prisma migrations
+- **Frontend Admin Dashboard** (`lifesolve-frontend`)
+
+Steps:
+1. Go to [Render Dashboard](https://dashboard.render.com/) -> **New +** -> **Blueprint**.
+2. Connect your GitHub repository: `varikutirushiswar11-creator/whatsapp-AI`.
+3. Render will detect `render.yaml` and prompt you for your secret values (such as `ADMIN_PASSWORD`, and optional `AI_API_KEY` / WhatsApp credentials).
+4. Click **Apply**. Once deployed, you will get permanent HTTPS URLs for both the Admin Dashboard and `/webhook/whatsapp`.
+
+## Option B: Docker Compose (PostgreSQL + Backend + Frontend)
 
 1. Create a production `.env` from `.env.example`:
    - Set strong `JWT_SECRET` (64+ random chars)
