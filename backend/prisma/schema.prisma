@@ -1,0 +1,134 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String               @id @default(cuid())
+  whatsappId     String               @unique @map("whatsapp_id")
+  displayName    String?              @map("display_name")
+  preferences    String               @default("{}")
+  consentStatus  String               @default("PENDING") @map("consent_status") // PENDING | GRANTED | REVOKED
+  createdAt      DateTime             @default(now()) @map("created_at")
+  updatedAt      DateTime             @updatedAt @map("updated_at")
+  conversations  Conversation[]
+  memories       ConversationMemory[]
+
+  @@index([consentStatus])
+  @@map("users")
+}
+
+model Conversation {
+  id              String            @id @default(cuid())
+  userId          String            @map("user_id")
+  category        String            @default("GENERAL")
+  currentState    String            @default("GREETING") @map("current_state")
+  problemSummary  String?           @map("problem_summary")
+  status          String            @default("ACTIVE") // ACTIVE | PAUSED | RESOLVED | STOPPED
+  contextJson     String            @default("{}") @map("context_json")
+  createdAt       DateTime          @default(now()) @map("created_at")
+  updatedAt       DateTime          @updatedAt @map("updated_at")
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages        Message[]
+  solutions       ProblemSolution[]
+  usageLogs       AiUsageLog[]
+
+  @@index([userId, status])
+  @@index([currentState])
+  @@index([category])
+  @@map("conversations")
+}
+
+model Message {
+  id                String       @id @default(cuid())
+  conversationId    String       @map("conversation_id")
+  sender            String       // USER | AI | SYSTEM
+  content           String
+  messageType       String       @default("text") @map("message_type")
+  whatsappMessageId String?      @unique @map("whatsapp_message_id")
+  deliveryStatus    String       @default("received") @map("delivery_status") // received | sent | delivered | read | failed
+  createdAt         DateTime     @default(now()) @map("created_at")
+  conversation      Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@map("messages")
+}
+
+model ConversationMemory {
+  id         String   @id @default(cuid())
+  userId     String   @map("user_id")
+  memoryType String   @map("memory_type") // SHORT_TERM | LONG_TERM | PROBLEM_HISTORY
+  content    String
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, memoryType])
+  @@map("conversation_memories")
+}
+
+model ProblemSolution {
+  id             String       @id @default(cuid())
+  conversationId String       @map("conversation_id")
+  problemSummary String       @map("problem_summary")
+  solution       String
+  actionPlan     String       @map("action_plan")
+  outcome        String       @default("PENDING") // PENDING | HELPFUL | NOT_HELPFUL
+  createdAt      DateTime     @default(now()) @map("created_at")
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId])
+  @@map("problem_solutions")
+}
+
+model WebhookEvent {
+  id          String    @id @default(cuid())
+  eventId     String    @unique @map("event_id")
+  status      String    @default("RECEIVED") // RECEIVED | PROCESSED | FAILED | DUPLICATE
+  payloadHash String?   @map("payload_hash")
+  receivedAt  DateTime  @default(now()) @map("received_at")
+  processedAt DateTime? @map("processed_at")
+
+  @@index([status, receivedAt])
+  @@map("webhook_events")
+}
+
+model AiUsageLog {
+  id               String        @id @default(cuid())
+  conversationId   String?       @map("conversation_id")
+  provider         String
+  model            String
+  promptTokens     Int           @default(0) @map("prompt_tokens")
+  completionTokens Int           @default(0) @map("completion_tokens")
+  estimatedCostUsd Float         @default(0) @map("estimated_cost_usd")
+  latencyMs        Int           @default(0) @map("latency_ms")
+  createdAt        DateTime      @default(now()) @map("created_at")
+  conversation     Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@map("ai_usage_logs")
+}
+
+model SystemConfig {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("system_configs")
+}
+
+model ErrorLog {
+  id        String   @id @default(cuid())
+  source    String
+  message   String
+  details   String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("error_logs")
+}
