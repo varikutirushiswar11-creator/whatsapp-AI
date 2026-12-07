@@ -1,5 +1,8 @@
-const rawBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000";
-const API_BASE = rawBase.startsWith("http") ? rawBase : `https://${rawBase}`;
+const rawBase =
+  import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.DEV ? "http://localhost:4000" : "");
+const API_BASE =
+  !rawBase || rawBase.startsWith("http") ? rawBase : `https://${rawBase}`;
 
 function getToken(): string | null {
   return localStorage.getItem("lifesolve_admin_token");
